@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tomcat 9 서버 설정. 위치: /opt/tomcat/conf/server.xml -->
+<Server port="8005" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+  <Listener className="org.apache.catalina.security.SecurityListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Listener className="org.apache.catalina.mbeans.GlobalResourcesLifecycleListener" />
+  <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+
+  <GlobalNamingResources>
+    <Resource name="UserDatabase" auth="Container"
+              type="org.apache.catalina.UserDatabase"
+              description="User database that can be updated and saved"
+              factory="org.apache.catalina.users.MemoryUserDatabaseFactory"
+              pathname="conf/tomcat-users.xml" />
+  </GlobalNamingResources>
+
+  <Service name="Catalina">
+
+    <!--
+      keepAliveTimeout=65000    : ALB 유휴 시간(60초)보다 길게 둬서, Tomcat이 먼저 연결을 끊어 502가 나는 상황을 줄임
+      maxKeepAliveRequests=-1   : 요청 횟수로는 연결을 끊지 않음. 이유는 위와 같음
+      maxThreads=200            : 동시에 처리하는 요청 수. 평소에는 25개를 준비해 둠
+      acceptCount=100           : 스레드가 모두 바쁠 때 대기시키는 연결 수
+    -->
+    <Connector port="8080" protocol="HTTP/1.1"
+               connectionTimeout="20000"
+               keepAliveTimeout="65000"
+               maxKeepAliveRequests="-1"
+               maxThreads="200"
+               minSpareThreads="25"
+               acceptCount="100"
+               maxConnections="10000"
+               URIEncoding="UTF-8"
+               redirectPort="8443" />
+
+    <Engine name="Catalina" defaultHost="localhost">
+
+      <Realm className="org.apache.catalina.realm.LockOutRealm">
+        <Realm className="org.apache.catalina.realm.UserDatabaseRealm"
+               resourceName="UserDatabase"/>
+      </Realm>
+
+      <Host name="localhost" appBase="webapps"
+            unpackWARs="true" autoDeploy="true">
+
+        <!-- 앞단의 ALB와 Apache를 거친 요청에서 실제 사용자 IP를 복원. 사설 대역에서 온 헤더만 믿음 -->
+        <Valve className="org.apache.catalina.valves.RemoteIpValve"
+               internalProxies="10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|127\.0\.0\.1"
+               remoteIpHeader="x-forwarded-for"
+               protocolHeader="x-forwarded-proto"
+               portHeader="x-forwarded-port" />
+
+        <!-- 접근 로그를 별도 볼륨(/var/log/tomcat)에 JSON으로 남김. %D는 처리 시간(밀리초) -->
+        <Valve className="org.apache.catalina.valves.AccessLogValve"
+               directory="/var/log/tomcat"
+               prefix="localhost_access_log" suffix=".json"
+               fileDateFormat=".yyyy-MM-dd"
+               rotatable="true"
+               buffered="true"
+               pattern="{&quot;client_ip&quot;:&quot;%{X-Forwarded-For}i&quot;,&quot;request_timestamp&quot;:&quot;%{%Y-%m-%dT%H:%M:%S%z}t&quot;,&quot;request_method&quot;:&quot;%m&quot;,&quot;request_uri&quot;:&quot;%U&quot;,&quot;http_version&quot;:&quot;%H&quot;,&quot;status_code&quot;:%s,&quot;bytes_sent&quot;:%B,&quot;response_time_ms&quot;:%D}" />
+
+      </Host>
+    </Engine>
+  </Service>
+</Server>

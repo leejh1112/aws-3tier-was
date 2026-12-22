@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tomcat 9 DB 연결 풀 설정. 위치: /opt/tomcat/conf/context.xml -->
+<Context>
+
+    <!-- 기본 설정 감시 리소스 -->
+    <WatchedResource>WEB-INF/web.xml</WatchedResource>
+    <WatchedResource>WEB-INF/tomcat-web.xml</WatchedResource>
+    <WatchedResource>${catalina.base}/conf/web.xml</WatchedResource>
+
+    <!--
+      DB 연결 풀
+      maxTotal=30          : WAS가 최대 4대일 때 연결 합계가 120개를 넘지 않게 제한
+      maxWaitMillis=5000   : 연결이 모두 쓰이면 5초만 기다리고 오류를 반환
+      testOnBorrow         : 끊어진 연결을 쓰기 전에 걸러냄
+      removeAbandoned*     : 60초 넘게 반환되지 않은 연결을 회수하고 로그에 남김
+    -->
+    <Resource name="jdbc/petclinic"
+              auth="Container"
+              type="javax.sql.DataSource"
+              factory="org.apache.tomcat.dbcp.dbcp2.BasicDataSourceFactory"
+              driverClassName="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://${DB_HOST}:3306/petclinic?useUnicode=true&amp;characterEncoding=utf8mb4&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=Asia/Seoul"
+              username="${DB_USER}"
+              password="${DB_PASSWORD}"
+              initialSize="10"
+              minIdle="5"
+              maxIdle="10"
+              maxTotal="30"
+              maxWaitMillis="5000"
+              testOnBorrow="true"
+              testWhileIdle="true"
+              timeBetweenEvictionRunsMillis="30000"
+              validationQuery="SELECT 1"
+              validationQueryTimeout="3"
+              removeAbandonedOnBorrow="true"
+              removeAbandonedTimeout="60"
+              logAbandoned="true" />
+
+</Context>
